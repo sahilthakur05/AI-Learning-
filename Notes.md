@@ -107,7 +107,43 @@ messages.push(new AIMessage(aiResponseText))
 
 ---
 
-## 6. readline.close()
+## 6. SystemMessage — Giving the AI a Personality & Current Context
+
+### Problem 1 — AI doesn't know today's date
+When you ask the AI "what is today's date?" it gives an old date (the date up to which its training data was fed). It has no idea about real-time information.
+
+### Problem 2 — AI has no personality by default
+By default the AI has no name, no character, no role.
+
+### Solution — Use SystemMessage
+
+`SystemMessage` is sent at the **start of the conversation** before any user messages. It sets:
+- The AI's personality, name, and role
+- Real-time context like current date and time (using `new Date().toLocaleString()`)
+
+The AI will follow these instructions throughout the entire conversation.
+
+```js
+import { SystemMessage } from "langchain"
+
+const messages = [
+    new SystemMessage(`You are a helpful assistant. Your name is Alex.
+        Current date and time is ${new Date().toLocaleString()}.
+    `)
+]
+```
+
+| Class | Used for |
+|---|---|
+| `SystemMessage` | Setting AI personality, role, and real-time context |
+| `HumanMessage` | Storing the user's message |
+| `AIMessage` | Storing the AI's response |
+
+> **Note:** The AI's training data has a cutoff date. It cannot know real-time events on its own. You must pass the current date/time via SystemMessage if you want the AI to know it.
+
+---
+
+## 7. readline.close()
 
 ```js
 readline.close()

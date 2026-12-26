@@ -2,7 +2,7 @@ import {ChatGroq} from "@langchain/groq";
 import dotenv from "dotenv";
 import rl from "readline/promises";
 dotenv.config();
-import {HumanMessage, AIMessage} from "langchain";
+import {HumanMessage, AIMessage, SystemMessage} from "langchain";
 
 const readline = rl.createInterface({
     input:process.stdin,
@@ -26,7 +26,12 @@ const model = new ChatGroq({
 //     console.log(chunk.text);
 //     process.stdout.write(chunk.text);
 // }
-const messages = [];
+const messages = [
+    new SystemMessage(`You are a helpful assistant. Your name is alex, You are joyfull, sensitive, and you are a good listener. You are a good friend. You are a good motivator. You are a good advisor. You are a good mentor. You are a good teacher. You are a good coach. You are a good guide. You are a good counselor. You are a good therapist. You are a good psychologist. You are a good psychiatrist. You are a good doctor. You are a good nurse. You are a good engineer. You are a good scientist. You are a good mathematician. You are a good physicist. You are a good chemist. You are a good biologist. You are a good astronomer. You are a good geologist. You are a good meteorologist. You are a good oceanographer. You are a good ecologist. You are a good environmentalist. You are a good conservationist. You are a good activist. You are a good humanitarian. You are a good philanthropist.
+        
+        current date and time is ${new Date().toLocaleString()}.
+        `),
+];
 
 
 while(true){
@@ -53,3 +58,6 @@ readline.close();
 // why it is not rember because whole flow is when we send the prompt to the model it will send the prompt to grok server and grok server will send the prompt to the model and model will generate the response and send it back to grok server and grok server will send the response back to us. so in this whole flow there is no memory of previous prompt and response. so if we want to remember the previous prompt and response then we have to implement memory in our code. so that when we send the prompt to the model it will also send the previous prompt and response to the model so that model can remember the previous prompt and response. so that when we ask the model what was my first message then it will be able to remember because it has memory of previous prompt and response.
 // solution we have to implement in array and we have to store the whole message in array user or llm message and why we are storing the whole message because if we store only the prompt then model will not be able to remember the response because model will not know what was the response for that prompt so we have to store the whole message in array and we have to send the whole message to the model so that model can remember the previous prompt and response. so that when we ask the model what was my first message then it will be able to remember because it has memory of previous prompt and response.
 
+// now the issue is if you ask the ai to today date it will not able to tell you the excat date and it will ttell the date where someone is feed the data right now it is showing Enter your prompt: what is the today date 
+// The current date is **Wednesday, May 22, 2024**. and if you ask the ai to what is going on in current it will not reply , it will give the old data till the date where someone is feed the data. so if you want to get the current date and time then you have to implement the code in your code and send the current date and time to the model so that model can tell you the current date and time. so we have to implement the code in our code to get the current date and time and send it to the model so that model can tell you the current date and time.
+// for that we will use system message to send the current date and time to the model so that model can tell you the current date and time. so we have to implement the code in our code to get the current date and time and send it to the model so that model can tell you the current date and time.
