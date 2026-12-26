@@ -143,10 +143,141 @@ const messages = [
 
 ---
 
-## 7. readline.close()
+## 7. Tools & Agents
+
+### Problem — AI Cannot Access Real-Time Data
+The AI has a training data cutoff. We can't put the entire internet into the system prompt. So for current data we need **tools**.
+
+### What is a Tool?
+A tool is basically a **function** that the AI can call. When the user asks something the AI can't answer on its own (e.g. latest news, current weather), it decides which tool to call and what arguments to pass.
+
+> **Important:** LangChain calls the tool — NOT the LLM. The LLM only decides **which tool to call** and **what arguments to pass**. LangChain executes the actual function and sends the result back to the LLM.
+
+```js
+import { tool } from "langchain"
+import * as z from "zod"
+
+function getLatestInformation({ query }) {
+    // fetch real data here (API, database, internet, etc.)
+    return "some real-time data..."
+}
+
+const getLatestInformationTool = tool(getLatestInformation, {
+    name: "get_latest_information",
+    description: "Get the latest information about any topic",
+    schema: z.object({
+        query: z.string().describe("The topic to get the latest information about")
+    })
+})
+```
+
+- `name` — unique name of the tool
+- `description` — tells the LLM what this tool does (LLM reads this to decide when to use it)
+- `schema` — defines what arguments the tool expects (uses **Zod** for validation)
+
+### What is Zod?
+Zod is a schema validation library. It is used to define and validate the shape of the arguments passed to a tool.
+
+```js
+import * as z from "zod"
+
+z.object({
+    query: z.string().describe("The topic to search")
+})
+```
+
+### What is an Agent?
+An **Agent = LLM + Tools**. The agent decides when to use a tool, calls it via LangChain, gets the result, and then generates a response.
+
+```js
+import { createAgent } from "langchain"
+
+const agent = createAgent({
+    model: model,
+    tools: [getLatestInformationTool]
+})
+
+// Use agent.stream() instead of model.stream()
+const streamResponse = await agent.stream(
+    { messages },
+    { streamMode: "messages" }
+)
+
+for await (const [chunk] of streamResponse) {
+    process.stdout.write(chunk.text)
+}
+```
+
+| | LLM (model) | Agent |
+|---|---|---|
+| Can use tools | No | Yes |
+| Accesses real-time data | No | Yes (via tools) |
+| How to call | `model.stream()` | `agent.stream()` |
+
+---
+
+## 8. Tavily — Real Internet Search API for Tools
+
+### Why Tavily?
+Before, the tool function returned hardcoded/fake data. Now we use **Tavily** — a real search API that searches the internet and returns actual current results. This gives the AI genuine real-time knowledge.
+
+### Install
+```bash
+npm i @tavily/core
+```
+
+Add to `.env`:
+```
+TAVILY_API_KEY=your_key_here
+```
+
+### How to Use
+
+```js
+import { tavily } from "@tavily/core"
+
+const tvly = tavily({ apiKey: process.env.TAVILY_API_KEY })
+
+async function getLatestInformation({ query }) {
+    const response = await tvly.search(query)
+    const results = response.results
+    const content = results.map(result => result.content).join("\n\n\n")
+    return content
+}
+```
+
+- `tvly.search(query)` — searches the internet for the query
+- `response.results` — array of search results
+- Each result has a `.content` property with the page content
+- All contents are joined and returned to the LLM as context
+
+> **Note:** Import is `from "@tavily/core"` NOT `from "tavily"` — wrong package name causes a module not found error.
+
+---
+
+## 9. readline.close()
 
 ```js
 readline.close()
 ```
 
 Used to **close the readline interface** and release any resources associated with it. Important to call when readline is no longer needed to prevent memory leaks.
+
+---
+
+## Summary — What We Built (Day 1)
+
+| Step | What We Did |
+|---|---|
+| 1 | Set up LangChain with Groq API |
+| 2 | Loaded environment variables using dotenv |
+| 3 | Sent a single prompt to the LLM and got a response |
+| 4 | Built an interactive terminal chatbot using readline |
+| 5 | Switched from `invoke()` to `stream()` for real-time word-by-word output |
+| 6 | Added conversation memory using `HumanMessage` and `AIMessage` arrays |
+| 7 | Added `SystemMessage` to give AI a personality and inject current date/time |
+| 8 | Created a **Tool** so the AI can call external functions |
+| 9 | Wrapped the model in an **Agent** so it can decide when to use tools |
+| 10 | Integrated **Tavily API** to give the tool real internet search capability |
+
+**Final Result:** A terminal chatbot named Alex that remembers conversation history, knows the current date/time, and can search the internet for real-time information using Tavily.

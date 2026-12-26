@@ -4,10 +4,20 @@ import rl from "readline/promises";
 dotenv.config();
 import { HumanMessage, AIMessage, SystemMessage ,tool , createAgent } from "langchain";
 import * as z from "zod";
+import {tavily} from "@tavily/core";
 
 
-function getLatestInformation({query}) {
-return "India is a country in South Asia. It is the seventh-largest country by land area, the second-most populous country, and the most populous democracy in the world. Bounded by the Indian Ocean on the south, the Arabian Sea on the southwest, and the Bay of Bengal on the southeast, it shares land borders with Pakistan to the west; China, Nepal, and Bhutan to the north; and Bangladesh and Myanmar to the east. In the Indian Ocean, India is in the vicinity of Sri Lanka and the Maldives; its Andaman and Nicobar Islands share a maritime border with Thailand and Indonesia."
+
+
+
+const tvly= tavily({
+    apiKey:process.env.TAVILY_API_KEY
+})
+async function getLatestInformation({query}) {
+    const response = await tvly.search(query);
+    const results = response.results;
+    const content = results.map(result => result.content).join("\n\n\n");
+return content;
 }
 const getLatestInformationTool = tool(getLatestInformation, {
     name:"get_lates_information",
@@ -86,3 +96,4 @@ readline.close();
 // agent  is type of llm + tools , agent can use the tools and llm called agent 
 
 // langchain called the tool not llm , llm only tell the which tools you have to call it and which aregument means user questions
+// NOW we are using TAVILY API for the tools and agent 
