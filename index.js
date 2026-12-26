@@ -33,6 +33,8 @@ while(true){
         process.stdout.write(chunk.text);
     }
     // console.log("\n");
+    process.stdout.write("\n");
+    // to move to next line after the response is generated from the model. so that next prompt can be entered in new line.
 
 }
 readline.close();
