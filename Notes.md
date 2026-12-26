@@ -67,7 +67,47 @@ for await (const chunk of streamResponse) {
 
 ---
 
-## 5. readline.close()
+## 5. Memory in LLMs (HumanMessage & AIMessage)
+
+### Why LLMs Don't Remember by Default
+
+When we send a prompt to the model, it goes to the Groq server → model generates response → sends it back. There is **no memory** of previous prompts and responses in this flow. So if you ask "what was my first message?" the model won't know.
+
+### Solution — Store the Full Conversation in an Array
+
+We store every message (both user and AI) in an array and send the **entire conversation history** with every new request. This way the model always has context of what was said before.
+
+We store the whole message (not just the prompt) because the model needs both the user prompt AND the AI response to understand the full context.
+
+```js
+import { HumanMessage, AIMessage } from "langchain"
+
+const messages = []
+
+// When user sends a message
+messages.push(new HumanMessage(userInput))
+
+// Send full history to model
+const streamResponse = await model.stream(messages)
+
+let aiResponseText = ""
+for await (const chunk of streamResponse) {
+    process.stdout.write(chunk.text)
+    aiResponseText += chunk.text
+}
+
+// Save AI response to history too
+messages.push(new AIMessage(aiResponseText))
+```
+
+| Class | Used for |
+|---|---|
+| `HumanMessage` | Storing the user's message |
+| `AIMessage` | Storing the AI's response |
+
+---
+
+## 6. readline.close()
 
 ```js
 readline.close()
