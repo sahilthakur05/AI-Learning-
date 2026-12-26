@@ -1,12 +1,25 @@
-import {ChatGroq} from "@langchain/groq";
+import { ChatGroq } from "@langchain/groq";
 import dotenv from "dotenv";
 import rl from "readline/promises";
 dotenv.config();
-import {HumanMessage, AIMessage, SystemMessage} from "langchain";
+import { HumanMessage, AIMessage, SystemMessage ,tool , createAgent } from "langchain";
+import * as z from "zod";
+
+
+function getLatestInformation({query}) {
+return "India is a country in South Asia. It is the seventh-largest country by land area, the second-most populous country, and the most populous democracy in the world. Bounded by the Indian Ocean on the south, the Arabian Sea on the southwest, and the Bay of Bengal on the southeast, it shares land borders with Pakistan to the west; China, Nepal, and Bhutan to the north; and Bangladesh and Myanmar to the east. In the Indian Ocean, India is in the vicinity of Sri Lanka and the Maldives; its Andaman and Nicobar Islands share a maritime border with Thailand and Indonesia."
+}
+const getLatestInformationTool = tool(getLatestInformation, {
+    name:"get_lates_information",
+    description:"Get the latest information about any topic",
+    schema:z.object({
+        query:z.string().describe("The topic to get the latest information about")
+    })
+})
 
 const readline = rl.createInterface({
-    input:process.stdin,
-    output:process.stdout
+    input: process.stdin,
+    output: process.stdout
 })
 //readline  is a built-in module in Node.js that provides an interface for reading data from a readable stream (such as process.stdin) one line at a time. It allows you to create interactive command-line applications by prompting the user for input and reading their responses.
 
@@ -14,7 +27,10 @@ const model = new ChatGroq({
     model: "qwen/qwen3.8-27b",
     apiKey: process.env.GROK_API_KEY,
 })
-
+const agent = createAgent({
+    model:model,
+    tools:[getLatestInformationTool]
+})
 // const response = await model.invoke("write a js code to find the prime numbers between 1 to 100");
 // const response = await model.stream("write a js code to find the prime numbers between 1 to 100");
 // console.log(response.text);
@@ -34,12 +50,16 @@ const messages = [
 ];
 
 
-while(true){
+while (true) {
     const UserPrompt = await readline.question("Enter your prompt: ");
     messages.push(new HumanMessage(UserPrompt));
-    const streamResponse = await model.stream(messages);
+    const streamResponse = await agent.stream({
+        messages,
+    },{
+        streamMode:"messages"
+    });
     let aiResponseText = "";
-    for await (const chunk of streamResponse){
+    for await (const [chunk] of streamResponse) {
         process.stdout.write(chunk.text);
         aiResponseText += chunk.text;
     }
@@ -61,3 +81,8 @@ readline.close();
 // now the issue is if you ask the ai to today date it will not able to tell you the excat date and it will ttell the date where someone is feed the data right now it is showing Enter your prompt: what is the today date 
 // The current date is **Wednesday, May 22, 2024**. and if you ask the ai to what is going on in current it will not reply , it will give the old data till the date where someone is feed the data. so if you want to get the current date and time then you have to implement the code in your code and send the current date and time to the model so that model can tell you the current date and time. so we have to implement the code in our code to get the current date and time and send it to the model so that model can tell you the current date and time.
 // for that we will use system message to send the current date and time to the model so that model can tell you the current date and time. so we have to implement the code in our code to get the current date and time and send it to the model so that model can tell you the current date and time.
+
+// now we can't provide the whole current data in sytume prompt so for the current data we can use tools or agent , no model can access the internet acces and search the data and give you the current data .so now we are using tools which is called functions also where we can say go to the internate and search the data adn give it bacek
+// agent  is type of llm + tools , agent can use the tools and llm called agent 
+
+// langchain called the tool not llm , llm only tell the which tools you have to call it and which aregument means user questions
